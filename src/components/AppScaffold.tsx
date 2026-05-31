@@ -52,7 +52,14 @@ const styles = StyleSheet.create({
     paddingTop: topInset,
   },
   topSpacer: {
-    height: Platform.OS === 'ios' ? 12 : 0,
+    height:
+      Platform.OS === 'ios'
+        ? theme.layout.isTiny
+          ? 4
+          : theme.layout.isCompact
+          ? 7
+          : 12
+        : 0,
   },
 });
 

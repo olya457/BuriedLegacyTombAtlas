@@ -107,33 +107,33 @@ function ArticleDetailScreen({navigation, route}: Props): React.JSX.Element {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 14 : 20,
-    paddingBottom: bottomScreenInset + 20,
+    paddingTop: theme.layout.isTiny ? 10 : theme.layout.isCompact ? 14 : 20,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 14 : 20),
   },
   title: {
-    marginTop: theme.layout.isTiny ? 10 : 14,
-    fontSize: theme.layout.isTiny ? 21 : theme.layout.isCompact ? 24 : 28,
-    lineHeight: theme.layout.isTiny ? 26 : theme.layout.isCompact ? 30 : 34,
+    marginTop: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 10 : 14,
+    fontSize: theme.layout.isTiny ? 19 : theme.layout.isCompact ? 21 : 28,
+    lineHeight: theme.layout.isTiny ? 24 : theme.layout.isCompact ? 26 : 34,
   },
   volume: {
-    marginTop: theme.layout.isTiny ? 7 : 10,
+    marginTop: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 7 : 10,
     color: theme.colors.gold,
   },
   paragraph: {
     color: '#d0a866',
-    fontSize: theme.layout.isTiny ? 14 : 16,
-    lineHeight: theme.layout.isTiny ? 23 : 29,
-    marginBottom: theme.layout.isTiny ? 13 : 18,
+    fontSize: theme.layout.isTiny ? 13 : theme.layout.isCompact ? 14 : 16,
+    lineHeight: theme.layout.isTiny ? 21 : theme.layout.isCompact ? 23 : 29,
+    marginBottom: theme.layout.isTiny ? 10 : theme.layout.isCompact ? 13 : 18,
   },
   drop: {
     color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 38 : 50,
-    lineHeight: theme.layout.isTiny ? 42 : 54,
+    fontSize: theme.layout.isTiny ? 32 : theme.layout.isCompact ? 38 : 50,
+    lineHeight: theme.layout.isTiny ? 36 : theme.layout.isCompact ? 42 : 54,
   },
   personalActions: {
     flexDirection: 'row',
-    gap: theme.layout.isTiny ? 7 : 10,
+    gap: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 7 : 10,
     marginTop: 12,
   },
   personalButton: {
@@ -153,8 +153,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.red,
     backgroundColor: theme.colors.panel,
-    padding: theme.layout.isTiny ? 16 : 20,
-    gap: theme.layout.isTiny ? 12 : 16,
+    padding: theme.layout.isTiny ? 12 : theme.layout.isCompact ? 16 : 20,
+    gap: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 12 : 16,
   },
   modalTitle: {
     color: theme.colors.red,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    gap: theme.layout.isTiny ? 7 : 10,
+    gap: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 7 : 10,
   },
   modalButton: {
     flex: 1,

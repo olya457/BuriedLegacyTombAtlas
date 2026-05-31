@@ -5,9 +5,11 @@ const keys = {
   onboardingDone: 'buriedLegacy:onboardingDone',
   personalNotes: 'buriedLegacy:personalNotes',
   challengeBest: 'buriedLegacy:challengeBest',
+  quizBest: 'buriedLegacy:quizBest',
   pyramidSolved: 'buriedLegacy:pyramidSolved',
   pyramidAttempts: 'buriedLegacy:pyramidAttempts',
   towerBest: 'buriedLegacy:towerBest',
+  towerPuzzleBest: 'buriedLegacy:towerPuzzleBest',
 };
 
 export async function getOnboardingDone(): Promise<boolean> {

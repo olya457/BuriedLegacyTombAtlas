@@ -1,7 +1,9 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
-  Modal,
+  Animated,
+  PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -9,326 +11,577 @@ import {
 } from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import AppScaffold from '../components/AppScaffold';
-import {AppButton, BodyText} from '../components/Primitives';
-import {getJsonValue, setJsonValue} from '../storage/storage';
+import {AppButton, BodyText, Eyebrow} from '../components/Primitives';
+import {
+  towerPuzzleLevels,
+  triangleCells,
+  type TrianglePiece,
+} from '../data/towerPuzzle';
+import {getNumberValue, setNumberValue} from '../storage/storage';
 import {bottomScreenInset, screenHorizontal, theme} from '../theme/theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TowerGame'>;
-type Piles = number[][];
-type TowerBest = Record<string, number>;
+type BoardFrame = {x: number; y: number; width: number; height: number};
+type DragOffset = {x: number; y: number};
+type DragSize = {width: number; height: number};
+type DragPreview = {
+  piece: TrianglePiece;
+  width: number;
+  height: number;
+};
 
-function buildPiles(stones: number): Piles {
-  return [Array.from({length: stones}, (_, index) => stones - index), [], []];
-}
+const triangleRows = [
+  [0],
+  [1, 2],
+  [3, 4, 5],
+  [6, 7, 8, 9],
+  [10, 11, 12, 13, 14],
+];
 
 function TowerGameScreen({navigation, route}: Props): React.JSX.Element {
-  const {stones} = route.params;
-  const {width, height} = useWindowDimensions();
-  const [piles, setPiles] = useState<Piles>(() => buildPiles(stones));
-  const [selected, setSelected] = useState<number | null>(null);
-  const [moves, setMoves] = useState(0);
+  const {width} = useWindowDimensions();
+  const initialLevel = Math.max(
+    0,
+    Math.min(towerPuzzleLevels.length - 1, (route.params?.level ?? 1) - 1),
+  );
+  const [levelIndex, setLevelIndex] = useState(initialLevel);
+  const [placedPieceIds, setPlacedPieceIds] = useState<string[]>([]);
+  const [draggingPieceId, setDraggingPieceId] = useState<string | null>(null);
+  const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [running, setRunning] = useState(true);
-  const [pause, setPause] = useState(false);
-  const labels = useMemo(() => ['Origin', 'Middle', 'Sanctum'], []);
-  const pileWidth = Math.max(78, (width - screenHorizontal * 2 - 26) / 3);
-  const discStep = Math.max(10, Math.min(19, (pileWidth - 36) / stones));
-  const discHeight = height < 650 ? 14 : 18;
-  const discsHeight = Math.max(110, Math.min(190, height * 0.28));
+  const [message, setMessage] = useState('Drag a piece onto the pyramid.');
+  const rootRef = useRef<View>(null);
+  const boardRef = useRef<View>(null);
+  const rootFrameRef = useRef<BoardFrame>({x: 0, y: 0, width: 0, height: 0});
+  const dragOffsetRef = useRef<DragOffset>({x: 0, y: 0});
+  const dragPosition = useRef(new Animated.ValueXY()).current;
+  const level = towerPuzzleLevels[levelIndex];
+  const placedSet = useMemo(() => new Set(placedPieceIds), [placedPieceIds]);
+  const boardComplete = placedPieceIds.length === level.pieces.length;
+  const boardGap = theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8;
+  const cellSize = Math.min(
+    theme.layout.isTiny ? 42 : theme.layout.isCompact ? 50 : 58,
+    Math.floor((width - screenHorizontal * 2 - 42) / 5),
+  );
 
   useEffect(() => {
-    if (!running || pause) {
-      return;
-    }
     const id = setInterval(() => setElapsed(value => value + 0.1), 100);
     return () => clearInterval(id);
-  }, [running, pause]);
+  }, []);
 
-  const reset = () => {
-    setPiles(buildPiles(stones));
-    setMoves(0);
-    setElapsed(0);
-    setSelected(null);
-    setRunning(true);
+  const measureRoot = () => {
+    rootRef.current?.measureInWindow((x, y, rootWidth, rootHeight) => {
+      rootFrameRef.current = {
+        x,
+        y,
+        width: rootWidth,
+        height: rootHeight,
+      };
+    });
   };
 
-  const finish = async (nextMoves: number, nextTime: number) => {
-    setRunning(false);
-    const best = await getJsonValue<TowerBest>('towerBest', {});
-    const previous = best[String(stones)];
-    const isRecord = !previous || nextTime < previous;
-    if (isRecord) {
-      await setJsonValue<TowerBest>('towerBest', {
-        ...best,
-        [String(stones)]: nextTime,
+  const pieceForCell = (cellId: number) =>
+    level.pieces.find(
+      piece => placedSet.has(piece.id) && piece.cells.includes(cellId),
+    );
+
+  const removePiece = (piece: TrianglePiece) => {
+    setPlacedPieceIds(value => value.filter(id => id !== piece.id));
+    setMessage('Piece removed. Drag it back to the pyramid.');
+  };
+
+  const pressBoardCell = (cellId: number) => {
+    const placedPiece = pieceForCell(cellId);
+    if (placedPiece) {
+      removePiece(placedPiece);
+      return;
+    }
+    setMessage('Drag a piece here from the tray.');
+  };
+
+  const cellFrame = (cellId: number, frame: BoardFrame) => {
+    const cell = triangleCells[cellId];
+    const rowCount = cell.row + 1;
+    const rowWidth = rowCount * cellSize + (rowCount - 1) * boardGap;
+    const rowLeft = frame.x + (frame.width - rowWidth) / 2;
+    return {
+      x: rowLeft + cell.col * (cellSize + boardGap),
+      y: frame.y + cell.row * (cellSize + boardGap),
+      width: cellSize,
+      height: cellSize,
+    };
+  };
+
+  const placeDraggedPiece = (piece: TrianglePiece, x: number, y: number) => {
+    if (placedSet.has(piece.id)) {
+      return;
+    }
+    boardRef.current?.measureInWindow((left, top, boardWidth, boardHeight) => {
+      const frame = {x: left, y: top, width: boardWidth, height: boardHeight};
+      const boardPadding = cellSize * 0.42;
+      const insideBoard =
+        x >= frame.x - boardPadding &&
+        x <= frame.x + frame.width + boardPadding &&
+        y >= frame.y - boardPadding &&
+        y <= frame.y + frame.height + boardPadding;
+      const hit = piece.cells.some(cellId => {
+        const rect = cellFrame(cellId, frame);
+        const padding = cellSize * 0.72;
+        return (
+          x >= rect.x - padding &&
+          x <= rect.x + rect.width + padding &&
+          y >= rect.y - padding &&
+          y <= rect.y + rect.height + padding
+        );
       });
+      if (!insideBoard || !hit) {
+        setMessage('Try another spot. You can move it again.');
+        return;
+      }
+      setPlacedPieceIds(value => [...value, piece.id]);
+      const remaining = level.pieces.filter(
+        item => item.id !== piece.id && !placedSet.has(item.id),
+      ).length;
+      setMessage(
+        remaining
+          ? 'Piece placed. Tap it on the pyramid to move it again.'
+          : 'Tower completed.',
+      );
+    });
+  };
+
+  const updateDragPosition = (pageX: number, pageY: number) => {
+    const rootFrame = rootFrameRef.current;
+    const offset = dragOffsetRef.current;
+    dragPosition.setValue({
+      x: pageX - rootFrame.x - offset.x,
+      y: pageY - rootFrame.y - offset.y,
+    });
+  };
+
+  const beginPieceDrag = (
+    piece: TrianglePiece,
+    pageX: number,
+    pageY: number,
+    offset: DragOffset,
+    size: DragSize,
+  ) => {
+    measureRoot();
+    dragOffsetRef.current = offset;
+    updateDragPosition(pageX, pageY);
+    setDraggingPieceId(piece.id);
+    setDragPreview({piece, width: size.width, height: size.height});
+  };
+
+  const movePieceDrag = (pageX: number, pageY: number) => {
+    updateDragPosition(pageX, pageY);
+  };
+
+  const endPieceDrag = (piece: TrianglePiece, pageX: number, pageY: number) => {
+    placeDraggedPiece(piece, pageX, pageY);
+    setDraggingPieceId(null);
+    setDragPreview(null);
+  };
+
+  const cancelPieceDrag = () => {
+    setDraggingPieceId(null);
+    setDragPreview(null);
+  };
+
+  const resetLevel = () => {
+    setPlacedPieceIds([]);
+    setMessage('Drag a piece onto the pyramid.');
+  };
+
+  const finishGame = async () => {
+    const finalTime = Number(elapsed.toFixed(2));
+    const previous = await getNumberValue('towerPuzzleBest');
+    const isRecord = !previous || finalTime < previous;
+    if (isRecord) {
+      await setNumberValue('towerPuzzleBest', finalTime);
     }
     navigation.replace('TowerResult', {
-      stones,
-      moves: nextMoves,
-      time: nextTime,
+      completed: towerPuzzleLevels.length,
+      total: towerPuzzleLevels.length,
+      time: finalTime,
       isRecord,
     });
   };
 
-  const tapPile = (pileIndex: number) => {
-    if (pause) {
+  const nextLevel = () => {
+    if (levelIndex === towerPuzzleLevels.length - 1) {
+      finishGame();
       return;
     }
-    const pile = piles[pileIndex];
-    if (selected === null) {
-      if (pile.length) {
-        setSelected(pileIndex);
-      }
-      return;
-    }
-    if (selected === pileIndex) {
-      setSelected(null);
-      return;
-    }
-
-    const from = piles[selected];
-    const moving = from[from.length - 1];
-    const target = pile[pile.length - 1];
-    if (!moving || (target && moving > target)) {
-      setSelected(null);
-      return;
-    }
-
-    const next = piles.map(items => [...items]) as Piles;
-    next[selected].pop();
-    next[pileIndex].push(moving);
-    const nextMoves = moves + 1;
-    const nextTime = Number(elapsed.toFixed(2));
-    setPiles(next);
-    setMoves(nextMoves);
-    setSelected(null);
-
-    if (next[2].length === stones) {
-      finish(nextMoves, nextTime);
-    }
+    setLevelIndex(value => value + 1);
+    setPlacedPieceIds([]);
+    setMessage('Drag a piece onto the pyramid.');
   };
 
   return (
     <AppScaffold>
-      <View style={styles.top}>
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Moves</Text>
-          <Text style={styles.metricValue}>
-            {moves}/{Math.pow(2, stones) - 1}
-          </Text>
-        </View>
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>Time</Text>
-          <Text style={styles.metricValue}>{elapsed.toFixed(2)}</Text>
-        </View>
-        <View style={styles.topActions}>
-          <AppButton
-            label="Reset"
-            icon="↻"
-            variant="ghost"
-            onPress={reset}
-            style={styles.smallButton}
-            textStyle={styles.smallText}
-          />
-          <AppButton
-            label="Pause"
-            icon="⏸"
-            variant="ghost"
-            onPress={() => setPause(true)}
-            style={styles.smallButton}
-            textStyle={styles.smallText}
-          />
-        </View>
-      </View>
-      <View style={styles.board}>
-        <BodyText style={styles.tip}>
-          Tap a pillar to lift its top stone, then tap a destination.
-        </BodyText>
-        <View style={styles.piles}>
-          {piles.map((pile, pileIndex) => (
-            <Pressable
-              key={labels[pileIndex]}
-              onPress={() => tapPile(pileIndex)}
-              style={styles.pileHit}>
-              <View
-                style={[
-                  styles.rod,
-                  selected === pileIndex && styles.rodSelected,
-                ]}
-              />
-              <View style={[styles.discs, {height: discsHeight}]}>
-                {pile.map(stone => (
-                  <View
-                    key={stone}
-                    style={[
-                      styles.disc,
-                      {
-                        width: Math.min(pileWidth - 8, 34 + stone * discStep),
-                        height: discHeight,
-                        borderRadius: discHeight / 2,
-                        backgroundColor: discColor(stone),
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
-              <View style={styles.base} />
-              <Text style={styles.pileLabel}>{labels[pileIndex]}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      <Modal visible={pause} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.pauseCard}>
-            <Text style={styles.pauseTitle}>Paused</Text>
-            <BodyText style={styles.pauseCopy}>The sanctuary waits.</BodyText>
-            <AppButton label="Resume" onPress={() => setPause(false)} />
+      <View
+        ref={rootRef}
+        collapsable={false}
+        onLayout={measureRoot}
+        style={styles.root}>
+        <View style={styles.top}>
+          <View style={styles.metric}>
+            <Text style={styles.metricLabel}>Level</Text>
+            <Text style={styles.metricValue}>
+              {levelIndex + 1}/{towerPuzzleLevels.length}
+            </Text>
+          </View>
+          <View style={styles.metric}>
+            <Text style={styles.metricLabel}>Time</Text>
+            <Text style={styles.metricValue}>{elapsed.toFixed(1)}</Text>
+          </View>
+          <View style={styles.topActions}>
             <AppButton
-              label="Back to Intro"
+              label="Reset"
+              variant="ghost"
+              onPress={resetLevel}
+              style={styles.smallButton}
+              textStyle={styles.smallText}
+            />
+            <AppButton
+              label="Back"
               variant="ghost"
               onPress={() => navigation.navigate('MainTabs', {tab: 'tower'})}
+              style={styles.smallButton}
+              textStyle={styles.smallText}
             />
           </View>
         </View>
-      </Modal>
+
+        <ScrollView
+          scrollEnabled={!draggingPieceId}
+          removeClippedSubviews={false}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}>
+          <View style={styles.statusCard}>
+            <Eyebrow>{level.title}</Eyebrow>
+            <BodyText style={styles.message}>{message}</BodyText>
+          </View>
+
+          <View ref={boardRef} collapsable={false} style={styles.board}>
+            {triangleRows.map((row, rowIndex) => (
+              <View key={`${rowIndex}`} style={styles.boardRow}>
+                {row.map(cellId => {
+                  const placedPiece = pieceForCell(cellId);
+                  return (
+                    <Pressable
+                      key={cellId}
+                      onPress={() => pressBoardCell(cellId)}
+                      style={[
+                        styles.boardCell,
+                        {width: cellSize, height: cellSize},
+                        placedPiece && {
+                          backgroundColor: placedPiece.color,
+                          borderColor: placedPiece.color,
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+
+          {boardComplete ? (
+            <View style={styles.completeCard}>
+              <Text style={styles.completeTitle}>Level Complete</Text>
+              <AppButton
+                label={
+                  levelIndex === towerPuzzleLevels.length - 1
+                    ? 'Finish'
+                    : 'Next Level'
+                }
+                onPress={nextLevel}
+              />
+            </View>
+          ) : (
+            <View style={styles.tray}>
+              {level.pieces
+                .filter(piece => !placedSet.has(piece.id))
+                .map(piece => (
+                  <DraggablePiece
+                    key={piece.id}
+                    piece={piece}
+                    active={draggingPieceId === piece.id}
+                    onDragStart={beginPieceDrag}
+                    onDragMove={movePieceDrag}
+                    onDrop={endPieceDrag}
+                    onDragCancel={cancelPieceDrag}
+                  />
+                ))}
+            </View>
+          )}
+        </ScrollView>
+
+        {dragPreview ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.dragLayer,
+              {
+                width: dragPreview.width,
+                height: dragPreview.height,
+                transform: dragPosition.getTranslateTransform(),
+              },
+            ]}>
+            <PieceShape piece={dragPreview.piece} />
+          </Animated.View>
+        ) : null}
+      </View>
     </AppScaffold>
   );
 }
 
-function discColor(stone: number): string {
-  const colors = ['#e0a62b', '#c78321', '#9f512d', '#a62f31', '#5b3421'];
-  return colors[(stone - 1) % colors.length];
+function DraggablePiece({
+  piece,
+  active,
+  onDragStart,
+  onDragMove,
+  onDrop,
+  onDragCancel,
+}: {
+  piece: TrianglePiece;
+  active: boolean;
+  onDragStart: (
+    piece: TrianglePiece,
+    pageX: number,
+    pageY: number,
+    offset: DragOffset,
+    size: DragSize,
+  ) => void;
+  onDragMove: (pageX: number, pageY: number) => void;
+  onDrop: (piece: TrianglePiece, pageX: number, pageY: number) => void;
+  onDragCancel: () => void;
+}): React.JSX.Element {
+  const pieceSize = theme.layout.isTiny ? 66 : theme.layout.isCompact ? 78 : 92;
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: event => {
+          const {locationX, locationY, pageX, pageY} = event.nativeEvent;
+          onDragStart(
+            piece,
+            pageX,
+            pageY,
+            {x: locationX, y: locationY},
+            {width: pieceSize, height: pieceSize},
+          );
+        },
+        onPanResponderMove: (_, gesture) => {
+          onDragMove(gesture.moveX, gesture.moveY);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          onDrop(piece, gesture.moveX, gesture.moveY);
+        },
+        onPanResponderTerminate: onDragCancel,
+      }),
+    [onDragCancel, onDragMove, onDragStart, onDrop, piece, pieceSize],
+  );
+
+  return (
+    <View
+      {...responder.panHandlers}
+      style={[
+        styles.pieceTouchable,
+        {width: pieceSize, height: pieceSize},
+        active && styles.pieceDragging,
+      ]}>
+      <PieceShape piece={piece} />
+    </View>
+  );
+}
+
+function PieceShape({piece}: {piece: TrianglePiece}): React.JSX.Element {
+  const miniCell = theme.layout.isTiny ? 15 : theme.layout.isCompact ? 17 : 20;
+  const miniGap = theme.layout.isTiny ? 2 : 3;
+  const points = piece.cells.map(cellId => {
+    const cell = triangleCells[cellId];
+    const rowCount = cell.row + 1;
+    const rowWidth = rowCount * miniCell + (rowCount - 1) * miniGap;
+    const maxRowWidth = 5 * miniCell + 4 * miniGap;
+    return {
+      x: (maxRowWidth - rowWidth) / 2 + cell.col * (miniCell + miniGap),
+      y: cell.row * (miniCell + miniGap),
+    };
+  });
+  const minX = Math.min(...points.map(point => point.x));
+  const minY = Math.min(...points.map(point => point.y));
+  const maxX = Math.max(...points.map(point => point.x)) + miniCell;
+  const maxY = Math.max(...points.map(point => point.y)) + miniCell;
+
+  return (
+    <View
+      style={[
+        styles.shape,
+        {
+          width: maxX - minX,
+          height: maxY - minY,
+        },
+      ]}>
+      {points.map((point, index) => (
+        <View
+          key={`${piece.id}-${piece.cells[index]}`}
+          style={[
+            styles.shapeCell,
+            {
+              width: miniCell,
+              height: miniCell,
+              left: point.x - minX,
+              top: point.y - minY,
+              backgroundColor: piece.color,
+              borderColor: piece.color,
+            },
+          ]}
+        />
+      ))}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   top: {
-    minHeight: theme.layout.isTiny ? 58 : 68,
+    minHeight: theme.layout.isTiny ? 52 : theme.layout.isCompact ? 60 : 68,
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 6 : 8,
+    paddingTop: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
     backgroundColor: theme.colors.panel,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(111, 71, 20, 0.55)',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.layout.isTiny ? 9 : 14,
+    gap: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 9 : 14,
   },
   metric: {
-    minWidth: theme.layout.isTiny ? 42 : 48,
+    minWidth: theme.layout.isTiny ? 42 : theme.layout.isCompact ? 48 : 56,
   },
   metricLabel: {
     color: theme.colors.goldDark,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 8 : 10,
+    fontSize: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 8 : 10,
     letterSpacing: theme.layout.isTiny ? 0.5 : 1.1,
     textTransform: 'uppercase',
   },
   metricValue: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 15 : 18,
+    fontSize: theme.layout.isTiny ? 13 : theme.layout.isCompact ? 15 : 18,
   },
   topActions: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: theme.layout.isTiny ? 5 : 8,
+    gap: theme.layout.isTiny ? 4 : theme.layout.isCompact ? 5 : 8,
   },
   smallButton: {
-    minHeight: theme.layout.isTiny ? 27 : 30,
-    paddingHorizontal: theme.layout.isTiny ? 7 : 10,
+    minHeight: theme.layout.isTiny ? 25 : theme.layout.isCompact ? 27 : 30,
+    minWidth: theme.layout.isTiny ? 58 : theme.layout.isCompact ? 64 : 74,
+    paddingHorizontal: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 7 : 10,
+    justifyContent: 'center',
   },
   smallText: {
+    flex: 1,
     fontSize: theme.layout.isTiny ? 8 : 9,
-  },
-  board: {
-    flex: 1,
-    paddingHorizontal: screenHorizontal,
-    paddingBottom: bottomScreenInset,
-  },
-  tip: {
     textAlign: 'center',
-    marginTop: theme.layout.isTiny ? 14 : 24,
-    minHeight: theme.layout.isTiny ? 18 : 24,
   },
-  piles: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: theme.layout.isTiny ? 5 : 8,
+  content: {
+    paddingHorizontal: screenHorizontal,
+    paddingTop: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 12 : 18,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 12 : 18),
+    gap: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 12 : 16,
   },
-  pileHit: {
-    flex: 1,
-    height: theme.layout.isTiny ? '78%' : '82%',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  rod: {
-    position: 'absolute',
-    bottom: theme.layout.isTiny ? 34 : 40,
-    width: theme.layout.isTiny ? 6 : 8,
-    height: theme.layout.isTiny ? '78%' : '82%',
-    borderRadius: 4,
-    backgroundColor: '#78501d',
-  },
-  rodSelected: {
-    backgroundColor: theme.colors.goldBright,
-  },
-  discs: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    flexDirection: 'column-reverse',
-  },
-  disc: {
-    borderWidth: 1,
-    borderColor: 'rgba(244, 223, 189, 0.18)',
-    marginTop: theme.layout.isTiny ? 3 : 4,
-  },
-  base: {
-    width: '100%',
-    height: theme.layout.isTiny ? 12 : 14,
-    borderRadius: 5,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.panel,
-  },
-  pileLabel: {
-    marginTop: theme.layout.isTiny ? 6 : 8,
-    color: theme.colors.goldSoft,
-    fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 8 : 10,
-    letterSpacing: theme.layout.isTiny ? 0.4 : 1,
-    textTransform: 'uppercase',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(7, 4, 3, 0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: screenHorizontal,
-  },
-  pauseCard: {
-    width: '100%',
-    maxWidth: 330,
+  statusCard: {
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.panel,
-    padding: theme.layout.isTiny ? 15 : 18,
-    gap: theme.layout.isTiny ? 9 : 12,
+    backgroundColor: theme.colors.panelDeep,
+    padding: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 11 : 14,
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
   },
-  pauseTitle: {
-    color: theme.colors.gold,
+  message: {
+    color: theme.colors.text,
+  },
+  board: {
+    alignItems: 'center',
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
+  },
+  boardRow: {
+    flexDirection: 'row',
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
+  },
+  boardCell: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.panelDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tray: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 8 : 10,
+  },
+  pieceTouchable: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 8 : 10,
+  },
+  pieceDragging: {
+    opacity: 0.16,
+    zIndex: 20,
+    elevation: 8,
+  },
+  dragLayer: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+    elevation: 100,
+  },
+  shape: {
+    position: 'relative',
+  },
+  shapeCell: {
+    position: 'absolute',
+    borderRadius: theme.layout.isTiny ? 4 : 5,
+    borderWidth: 1,
+    shadowColor: theme.colors.goldBright,
+    shadowOpacity: 0.18,
+    shadowOffset: {width: 0, height: 2},
+    shadowRadius: 5,
+  },
+  completeCard: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.goldBright,
+    backgroundColor: theme.colors.panel,
+    padding: theme.layout.isTiny ? 10 : theme.layout.isCompact ? 12 : 16,
+    gap: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 14,
+  },
+  completeTitle: {
+    color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 18 : 22,
+    fontSize: theme.layout.isTiny ? 16 : theme.layout.isCompact ? 18 : 22,
     textAlign: 'center',
     textTransform: 'uppercase',
-  },
-  pauseCopy: {
-    textAlign: 'center',
   },
 });
 

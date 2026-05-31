@@ -11,6 +11,7 @@ import ResearchArchiveScreen from './ResearchArchiveScreen';
 import TowerIntroScreen from './TowerIntroScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MainTabs'>;
+const tabReserve = theme.layout.isTiny ? 62 : theme.layout.isCompact ? 72 : 86;
 
 function MainTabsScreen({navigation, route}: Props): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<MainTabKey>(
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    paddingBottom: (theme.layout.isTiny ? 72 : 86) + bottomNavInset,
+    paddingBottom: tabReserve + bottomNavInset,
   },
 });
 

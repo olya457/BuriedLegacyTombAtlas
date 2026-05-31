@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Pressable,
   ScrollView,
@@ -59,19 +59,19 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
     });
   };
 
-  const moveMap = (nextRegion: Region) => {
+  const moveMap = useCallback((nextRegion: Region) => {
     setRegion(nextRegion);
     mapRef.current?.animateToRegion(nextRegion, 350);
-  };
+  }, []);
 
-  const focusSite = (site: LocationSite, delta = 1.9) => {
+  const focusSite = useCallback((site: LocationSite, delta = 1.9) => {
     moveMap({
       latitude: site.latitude,
       longitude: site.longitude,
       latitudeDelta: delta,
       longitudeDelta: delta,
     });
-  };
+  }, [moveMap]);
 
   const openMapSite = (site: LocationSite) => {
     setSelected(site);
@@ -91,7 +91,7 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
     if (mode === 'map' && popupVisible) {
       requestAnimationFrame(() => focusSite(selected));
     }
-  }, [mode, popupVisible, selected]);
+  }, [focusSite, mode, popupVisible, selected]);
 
   return (
     <AppScaffold>
@@ -153,7 +153,7 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
                   <Text style={styles.pinIcon}>📍</Text>
                 </Pressable>
               </View>
-              <BodyText style={styles.notes} numberOfLines={3}>
+              <BodyText style={styles.notes} numberOfLines={theme.layout.isCompact ? 2 : 3}>
                 {site.notes}
               </BodyText>
               <View style={styles.cardActions}>
@@ -164,7 +164,6 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
                 />
                 <AppButton
                   label="Share"
-                  icon="↗"
                   variant="ghost"
                   onPress={() => shareSite(site)}
                   style={styles.share}
@@ -233,7 +232,7 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
                 style={styles.mapTitle}>
                 {selected.title}
               </Title>
-              <BodyText numberOfLines={3} style={styles.mapNotes}>
+              <BodyText numberOfLines={theme.layout.isCompact ? 2 : 3} style={styles.mapNotes}>
                 {selected.notes}
               </BodyText>
               <View style={styles.cardActions}>
@@ -244,7 +243,6 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
                 />
                 <AppButton
                   label="Share"
-                  icon="↗"
                   variant="ghost"
                   onPress={() => shareSite(selected)}
                   style={styles.share}
@@ -262,18 +260,18 @@ function AtlasScreen({navigation}: Props): React.JSX.Element {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: screenHorizontal,
-    paddingBottom: theme.layout.isTiny ? 10 : 16,
-    gap: theme.layout.isTiny ? 9 : 14,
+    paddingBottom: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 16,
+    gap: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 9 : 14,
   },
   search: {
-    minHeight: theme.layout.isTiny ? 38 : 42,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 38 : 42,
   },
   segment: {
     flexDirection: 'row',
     backgroundColor: theme.colors.panel,
     borderRadius: 8,
     overflow: 'hidden',
-    minHeight: theme.layout.isTiny ? 38 : 42,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 38 : 42,
   },
   segmentItem: {
     flex: 1,
@@ -289,7 +287,7 @@ const styles = StyleSheet.create({
   segmentText: {
     color: theme.colors.goldSoft,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 10 : 12,
+    fontSize: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 10 : 12,
     fontWeight: '800',
     letterSpacing: theme.layout.isTiny ? 1.1 : 1.7,
     textTransform: 'uppercase',
@@ -299,23 +297,23 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 8 : 10,
-    paddingBottom: bottomScreenInset + 16,
-    gap: theme.layout.isTiny ? 10 : 14,
+    paddingTop: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 8 : 10,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 10 : 16),
+    gap: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 14,
   },
   siteCard: {
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.panelDeep,
-    padding: theme.layout.isTiny ? 11 : 14,
-    gap: theme.layout.isTiny ? 9 : 12,
+    padding: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 11 : 14,
+    gap: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 9 : 12,
     borderTopColor: theme.colors.goldBright,
     borderTopWidth: 2,
   },
   cardTop: {
     flexDirection: 'row',
-    gap: theme.layout.isTiny ? 8 : 12,
+    gap: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 9 : 12,
   },
   cardText: {
     flex: 1,
@@ -323,16 +321,16 @@ const styles = StyleSheet.create({
     gap: theme.layout.isTiny ? 4 : 6,
   },
   siteTitle: {
-    fontSize: theme.layout.isTiny ? 15 : 17,
-    lineHeight: theme.layout.isTiny ? 19 : 21,
+    fontSize: theme.layout.isTiny ? 14 : theme.layout.isCompact ? 15 : 17,
+    lineHeight: theme.layout.isTiny ? 18 : theme.layout.isCompact ? 19 : 21,
   },
   subtitle: {
     letterSpacing: theme.layout.isTiny ? 1.1 : 1.8,
     color: theme.colors.goldSoft,
   },
   pinButton: {
-    width: theme.layout.isTiny ? 36 : 42,
-    height: theme.layout.isTiny ? 36 : 42,
+    width: theme.layout.isTiny ? 32 : theme.layout.isCompact ? 36 : 42,
+    height: theme.layout.isTiny ? 32 : theme.layout.isCompact ? 36 : 42,
     borderRadius: theme.layout.isTiny ? 8 : 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -341,26 +339,30 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.panel,
   },
   pinIcon: {
-    fontSize: theme.layout.isTiny ? 15 : 18,
+    fontSize: theme.layout.isTiny ? 14 : theme.layout.isCompact ? 15 : 18,
   },
   notes: {
     color: '#d2ad73',
   },
   cardActions: {
     flexDirection: 'row',
-    gap: theme.layout.isTiny ? 6 : 8,
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
     alignItems: 'center',
   },
   explore: {
     flex: 1,
-    minHeight: theme.layout.isTiny ? 38 : 40,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 36 : 40,
   },
   share: {
-    minHeight: theme.layout.isTiny ? 38 : 40,
-    paddingHorizontal: theme.layout.isTiny ? 8 : 11,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 36 : 40,
+    minWidth: theme.layout.isTiny ? 78 : theme.layout.isCompact ? 86 : 96,
+    paddingHorizontal: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 8 : 11,
+    justifyContent: 'center',
   },
   shareText: {
-    fontSize: 10,
+    flex: 1,
+    fontSize: theme.layout.isTiny ? 9 : 10,
+    textAlign: 'center',
   },
   mapWrap: {
     flex: 1,
@@ -372,25 +374,25 @@ const styles = StyleSheet.create({
   mapTag: {
     position: 'absolute',
     left: screenHorizontal,
-    top: 18,
+    top: theme.layout.isCompact ? 12 : 18,
     borderRadius: 8,
     backgroundColor: 'rgba(31, 21, 13, 0.94)',
     borderWidth: 1,
     borderColor: theme.colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: theme.layout.isCompact ? 9 : 12,
+    paddingVertical: theme.layout.isCompact ? 5 : 7,
   },
   mapTagText: {
     color: theme.colors.gold,
     fontFamily: theme.fonts.body,
-    fontSize: 10,
-    letterSpacing: 1.7,
+    fontSize: theme.layout.isCompact ? 9 : 10,
+    letterSpacing: theme.layout.isCompact ? 1.1 : 1.7,
     textTransform: 'uppercase',
   },
   mapPinOuter: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: theme.layout.isCompact ? 34 : 40,
+    height: theme.layout.isCompact ? 34 : 40,
+    borderRadius: theme.layout.isCompact ? 17 : 20,
     borderWidth: 3,
     borderColor: 'rgba(211, 148, 36, 0.55)',
     alignItems: 'center',
@@ -398,9 +400,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(211, 148, 36, 0.12)',
   },
   mapPinInner: {
-    width: 23,
-    height: 23,
-    borderRadius: 12,
+    width: theme.layout.isCompact ? 19 : 23,
+    height: theme.layout.isCompact ? 19 : 23,
+    borderRadius: theme.layout.isCompact ? 10 : 12,
     backgroundColor: theme.colors.goldBright,
     borderWidth: 4,
     borderColor: '#100905',
@@ -410,24 +412,24 @@ const styles = StyleSheet.create({
     left: screenHorizontal + 10,
     right: screenHorizontal + 10,
     top: '50%',
-    transform: [{translateY: -92}],
+    transform: [{translateY: theme.layout.isCompact ? -82 : -92}],
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: 'rgba(31, 21, 13, 0.97)',
-    padding: theme.layout.isTiny ? 10 : 13,
-    gap: theme.layout.isTiny ? 6 : 8,
+    padding: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 10 : 13,
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
   },
   mapControls: {
     position: 'absolute',
     right: screenHorizontal,
-    top: 70,
-    gap: 8,
+    top: theme.layout.isCompact ? 54 : 70,
+    gap: theme.layout.isCompact ? 6 : 8,
   },
   mapControlButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: theme.layout.isCompact ? 36 : 42,
+    height: theme.layout.isCompact ? 36 : 42,
+    borderRadius: theme.layout.isCompact ? 10 : 12,
     borderWidth: 1,
     borderColor: theme.colors.gold,
     backgroundColor: 'rgba(31, 21, 13, 0.95)',
@@ -437,8 +439,8 @@ const styles = StyleSheet.create({
   mapControlText: {
     color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: 22,
-    lineHeight: 25,
+    fontSize: theme.layout.isCompact ? 18 : 22,
+    lineHeight: theme.layout.isCompact ? 21 : 25,
   },
   mapCloseRow: {
     flexDirection: 'row',
@@ -446,22 +448,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   close: {
-    width: 32,
-    height: 32,
+    width: theme.layout.isCompact ? 28 : 32,
+    height: theme.layout.isCompact ? 28 : 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
     color: theme.colors.goldSoft,
-    fontSize: 28,
-    lineHeight: 30,
+    fontSize: theme.layout.isCompact ? 24 : 28,
+    lineHeight: theme.layout.isCompact ? 26 : 30,
   },
   mapTitle: {
-    fontSize: theme.layout.isTiny ? 15 : 17,
+    fontSize: theme.layout.isTiny ? 14 : theme.layout.isCompact ? 15 : 17,
   },
   mapNotes: {
-    fontSize: theme.layout.isTiny ? 12 : 13,
-    lineHeight: theme.layout.isTiny ? 17 : 19,
+    fontSize: theme.layout.isTiny ? 11 : theme.layout.isCompact ? 12 : 13,
+    lineHeight: theme.layout.isTiny ? 16 : theme.layout.isCompact ? 17 : 19,
   },
 });
 

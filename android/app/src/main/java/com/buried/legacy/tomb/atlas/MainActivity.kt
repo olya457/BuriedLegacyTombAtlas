@@ -1,4 +1,4 @@
-package com.buriedlegacytombatlas
+package com.buried.legacy.tomb.atlas
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

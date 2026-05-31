@@ -52,11 +52,10 @@ function ScreenHeader({
         {share ? (
           <AppButton
             label="Share"
-            icon="↗"
             onPress={share}
             variant="ghost"
             style={styles.shareButton}
-            textStyle={styles.actionText}
+            textStyle={styles.shareText}
           />
         ) : null}
       </View>
@@ -70,54 +69,62 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(111, 71, 20, 0.55)',
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 8 : 10,
-    paddingBottom: theme.layout.isTiny ? 10 : 12,
+    paddingTop: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 8 : 10,
+    paddingBottom: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 12,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: theme.layout.isTiny ? 7 : 10,
+    gap: theme.layout.isTiny ? 6 : theme.layout.isCompact ? 8 : 10,
   },
   titleWrap: {
     flex: 1,
     minWidth: 0,
   },
   title: {
-    fontSize: theme.layout.isTiny ? 17 : theme.layout.isCompact ? 19 : 22,
-    lineHeight: theme.layout.isTiny ? 21 : theme.layout.isCompact ? 23 : 27,
+    fontSize: theme.layout.isTiny ? 16 : theme.layout.isCompact ? 18 : 22,
+    lineHeight: theme.layout.isTiny ? 20 : theme.layout.isCompact ? 22 : 27,
   },
   subtitle: {
     marginTop: 2,
-    fontSize: theme.layout.isTiny ? 11 : 12,
-    lineHeight: theme.layout.isTiny ? 15 : 17,
+    fontSize: theme.layout.isTiny ? 10 : theme.layout.isCompact ? 11 : 12,
+    lineHeight: theme.layout.isTiny ? 14 : theme.layout.isCompact ? 15 : 17,
   },
   backHit: {
     alignSelf: 'flex-start',
-    paddingBottom: theme.layout.isTiny ? 5 : 7,
+    paddingBottom: theme.layout.isTiny ? 3 : theme.layout.isCompact ? 5 : 7,
   },
   backText: {
     color: theme.colors.gold,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 10 : 12,
+    fontSize: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 10 : 12,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   actionButton: {
-    minHeight: 34,
-    paddingHorizontal: theme.layout.isTiny ? 10 : 13,
+    minHeight: theme.layout.isTiny ? 29 : theme.layout.isCompact ? 31 : 34,
+    paddingHorizontal: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 13,
     borderRadius: 8,
     maxWidth: theme.layout.isTiny ? 76 : 96,
   },
   shareButton: {
-    minHeight: 32,
-    paddingHorizontal: theme.layout.isTiny ? 9 : 11,
+    minHeight: theme.layout.isTiny ? 28 : theme.layout.isCompact ? 30 : 32,
+    minWidth: theme.layout.isTiny ? 74 : theme.layout.isCompact ? 82 : 94,
+    paddingHorizontal: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 11,
     borderRadius: 8,
     maxWidth: theme.layout.isTiny ? 78 : 94,
+    justifyContent: 'center',
   },
   actionText: {
-    fontSize: theme.layout.isTiny ? 9 : 10,
+    fontSize: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 10,
     letterSpacing: theme.layout.isTiny ? 0.6 : 1,
+  },
+  shareText: {
+    flex: 1,
+    fontSize: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 10,
+    letterSpacing: theme.layout.isTiny ? 0.6 : 1,
+    textAlign: 'center',
   },
 });
 

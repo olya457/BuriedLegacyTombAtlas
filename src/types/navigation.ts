@@ -12,8 +12,8 @@ export type RootStackParamList = {
   ChallengeGame: undefined;
   ChallengeResult: {score: number; total: number};
   PyramidChamber: {riddle: PyramidRiddle};
-  TowerGame: {stones: number};
-  TowerResult: {stones: number; moves: number; time: number; isRecord: boolean};
+  TowerGame: {level?: number} | undefined;
+  TowerResult: {completed: number; total: number; time: number; isRecord: boolean};
 };
 
 declare global {

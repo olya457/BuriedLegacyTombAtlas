@@ -1,4 +1,4 @@
-package com.buriedlegacytombatlas
+package com.buried.legacy.tomb.atlas
 
 import android.app.Application
 import com.facebook.react.PackageList

@@ -9,38 +9,35 @@ import type {RootStackParamList} from '../types/navigation';
 type Props = NativeStackScreenProps<RootStackParamList, 'TowerResult'>;
 
 function TowerResultScreen({navigation, route}: Props): React.JSX.Element {
-  const {stones, moves, time, isRecord} = route.params;
+  const {completed, total, time, isRecord} = route.params;
   return (
     <AppScaffold>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}>
         <View style={styles.iconCircle}>
-          <Text style={styles.icon}>🛕</Text>
+          <Text style={styles.icon}>🔺</Text>
         </View>
-        {isRecord ? <Text style={styles.record}>★ New Record ★</Text> : null}
-        <Title style={styles.title}>Sanctuary Restored!</Title>
+        {isRecord ? <Text style={styles.record}>New Record</Text> : null}
+        <Title style={styles.title}>Tower Restored</Title>
         <BodyText style={styles.copy}>
-          The sacred stones rest in their rightful place.
+          You completed {completed} of {total} triangle puzzle levels.
         </BodyText>
         <View style={styles.stats}>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Moves</Text>
-            <Text style={styles.statValue}>{moves}</Text>
-            <Text style={styles.statHint}>Min {Math.pow(2, stones) - 1}</Text>
+            <Text style={styles.statLabel}>Levels</Text>
+            <Text style={styles.statValue}>
+              {completed}/{total}
+            </Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>Time</Text>
             <Text style={styles.statValue}>{time.toFixed(2)}</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Stones</Text>
-            <Text style={styles.statValue}>{stones}</Text>
-          </View>
         </View>
         <AppButton
           label="Play Again"
-          onPress={() => navigation.replace('TowerGame', {stones})}
+          onPress={() => navigation.replace('TowerGame', {level: 1})}
           style={styles.button}
         />
         <AppButton
@@ -58,16 +55,16 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 18 : 28,
-    paddingBottom: bottomScreenInset + 18,
+    paddingTop: theme.layout.isTiny ? 12 : theme.layout.isCompact ? 18 : 28,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 12 : 18),
     alignItems: 'center',
     justifyContent: 'center',
-    gap: compactGap,
+    gap: theme.layout.isCompact ? 10 : compactGap,
   },
   iconCircle: {
-    width: theme.layout.isTiny ? 86 : 112,
-    height: theme.layout.isTiny ? 86 : 112,
-    borderRadius: theme.layout.isTiny ? 43 : 56,
+    width: theme.layout.isTiny ? 72 : theme.layout.isCompact ? 86 : 112,
+    height: theme.layout.isTiny ? 72 : theme.layout.isCompact ? 86 : 112,
+    borderRadius: theme.layout.isTiny ? 36 : theme.layout.isCompact ? 43 : 56,
     borderWidth: 2,
     borderColor: theme.colors.goldBright,
     alignItems: 'center',
@@ -77,19 +74,19 @@ const styles = StyleSheet.create({
     shadowRadius: 22,
   },
   icon: {
-    fontSize: theme.layout.isTiny ? 32 : 42,
+    fontSize: theme.layout.isTiny ? 28 : theme.layout.isCompact ? 34 : 46,
   },
   record: {
     color: theme.colors.teal,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 10 : 12,
+    fontSize: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 10 : 12,
     letterSpacing: theme.layout.isTiny ? 1.4 : 2.4,
     textTransform: 'uppercase',
   },
   title: {
     textAlign: 'center',
-    fontSize: theme.layout.isTiny ? 22 : 27,
-    lineHeight: theme.layout.isTiny ? 27 : 33,
+    fontSize: theme.layout.isTiny ? 19 : theme.layout.isCompact ? 22 : 27,
+    lineHeight: theme.layout.isTiny ? 24 : theme.layout.isCompact ? 27 : 33,
   },
   copy: {
     textAlign: 'center',
@@ -102,7 +99,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    minHeight: theme.layout.isTiny ? 74 : 90,
+    minHeight: theme.layout.isTiny ? 62 : theme.layout.isCompact ? 74 : 90,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -114,20 +111,14 @@ const styles = StyleSheet.create({
   statLabel: {
     color: theme.colors.goldDark,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 9 : 10,
+    fontSize: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 10,
     letterSpacing: theme.layout.isTiny ? 0.7 : 1.2,
     textTransform: 'uppercase',
   },
   statValue: {
     color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 21 : 25,
-  },
-  statHint: {
-    color: theme.colors.goldDark,
-    fontFamily: theme.fonts.body,
-    fontSize: 9,
-    textTransform: 'uppercase',
+    fontSize: theme.layout.isTiny ? 18 : theme.layout.isCompact ? 21 : 25,
   },
   button: {
     width: '100%',

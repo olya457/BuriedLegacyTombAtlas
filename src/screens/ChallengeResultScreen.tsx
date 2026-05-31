@@ -8,17 +8,19 @@ import {bottomScreenInset, compactGap, screenHorizontal, theme} from '../theme/t
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChallengeResult'>;
+const passScore = 4;
 
 function ChallengeResultScreen({navigation, route}: Props): React.JSX.Element {
   const {score, total} = route.params;
   const [best, setBest] = useState(score);
+  const passed = score >= passScore;
 
   useEffect(() => {
-    getNumberValue('challengeBest').then(value => {
+    getNumberValue('quizBest').then(value => {
       const nextBest = Math.max(value, score);
       setBest(nextBest);
       if (nextBest !== value) {
-        setNumberValue('challengeBest', nextBest);
+        setNumberValue('quizBest', nextBest);
       }
     });
   }, [score]);
@@ -32,11 +34,12 @@ function ChallengeResultScreen({navigation, route}: Props): React.JSX.Element {
           <Text style={styles.medalText}>{score}</Text>
         </View>
         <Title style={styles.rank}>
-          {score === total ? 'Master Explorer' : 'Skilled Explorer'}
+          {passed ? 'Quiz Cleared' : 'Try Again'}
         </Title>
         <BodyText style={styles.copy}>
-          You correctly matched {score} of {total} ancient clues across all
-          five rounds.
+          {passed
+            ? `You answered ${score} of ${total} questions correctly.`
+            : `You answered ${score} of ${total} questions correctly. Score 4 or 5 to pass.`}
         </BodyText>
         <View style={styles.stats}>
           <View style={styles.statBox}>
@@ -49,7 +52,7 @@ function ChallengeResultScreen({navigation, route}: Props): React.JSX.Element {
           </View>
         </View>
         <AppButton
-          label="Play Again"
+          label={passed ? 'Play Again' : 'Try Again'}
           onPress={() => navigation.replace('ChallengeGame')}
           style={styles.button}
         />
@@ -68,16 +71,16 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 18 : 28,
-    paddingBottom: bottomScreenInset + 18,
+    paddingTop: theme.layout.isTiny ? 12 : theme.layout.isCompact ? 18 : 28,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 12 : 18),
     alignItems: 'center',
     justifyContent: 'center',
-    gap: compactGap,
+    gap: theme.layout.isCompact ? 10 : compactGap,
   },
   medal: {
-    width: theme.layout.isTiny ? 82 : 102,
-    height: theme.layout.isTiny ? 82 : 102,
-    borderRadius: theme.layout.isTiny ? 41 : 51,
+    width: theme.layout.isTiny ? 68 : theme.layout.isCompact ? 82 : 102,
+    height: theme.layout.isTiny ? 68 : theme.layout.isCompact ? 82 : 102,
+    borderRadius: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 41 : 51,
     borderWidth: 2,
     borderColor: theme.colors.goldBright,
     alignItems: 'center',
@@ -89,12 +92,12 @@ const styles = StyleSheet.create({
   medalText: {
     color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 28 : 34,
+    fontSize: theme.layout.isTiny ? 23 : theme.layout.isCompact ? 28 : 34,
   },
   rank: {
     textAlign: 'center',
-    fontSize: theme.layout.isTiny ? 22 : 25,
-    lineHeight: theme.layout.isTiny ? 27 : 31,
+    fontSize: theme.layout.isTiny ? 19 : theme.layout.isCompact ? 22 : 25,
+    lineHeight: theme.layout.isTiny ? 24 : theme.layout.isCompact ? 27 : 31,
   },
   copy: {
     textAlign: 'center',
@@ -107,7 +110,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    minHeight: theme.layout.isTiny ? 64 : 76,
+    minHeight: theme.layout.isTiny ? 56 : theme.layout.isCompact ? 64 : 76,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -119,14 +122,14 @@ const styles = StyleSheet.create({
   statLabel: {
     color: theme.colors.goldDark,
     fontFamily: theme.fonts.body,
-    fontSize: theme.layout.isTiny ? 9 : 10,
+    fontSize: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 9 : 10,
     letterSpacing: theme.layout.isTiny ? 0.7 : 1.2,
     textTransform: 'uppercase',
   },
   statValue: {
     color: theme.colors.goldBright,
     fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 22 : 26,
+    fontSize: theme.layout.isTiny ? 19 : theme.layout.isCompact ? 22 : 26,
   },
   button: {
     width: '100%',

@@ -48,6 +48,13 @@ export type MatchRound = {
   options: MatchOption[];
 };
 
+export type QuizQuestion = {
+  id: string;
+  question: string;
+  options: MatchOption[];
+  correctOptionId: string;
+};
+
 export type PyramidRiddle = {
   id: number;
   question: string;

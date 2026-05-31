@@ -1,4 +1,62 @@
-import type {MatchRound, PyramidRiddle} from './types';
+import type {MatchRound, PyramidRiddle, QuizQuestion} from './types';
+
+export const quizQuestions: QuizQuestion[] = [
+  {
+    id: 'rosetta-stone',
+    question: 'Which stone helped scholars decode ancient Egyptian hieroglyphs?',
+    correctOptionId: 'B',
+    options: [
+      {id: 'A', label: 'Temple of Edfu'},
+      {id: 'B', label: 'Rosetta Stone'},
+      {id: 'C', label: 'Philae Island'},
+      {id: 'D', label: 'Red Pyramid'},
+    ],
+  },
+  {
+    id: 'ancient-greek',
+    question: 'Which script on the Rosetta Stone was still readable to scholars?',
+    correctOptionId: 'A',
+    options: [
+      {id: 'A', label: 'Ancient Greek'},
+      {id: 'B', label: 'Demotic'},
+      {id: 'C', label: 'Latin'},
+      {id: 'D', label: 'Arabic'},
+    ],
+  },
+  {
+    id: 'champollion',
+    question: 'Who made the decisive breakthrough in reading hieroglyphs in 1822?',
+    correctOptionId: 'C',
+    options: [
+      {id: 'A', label: 'Howard Carter'},
+      {id: 'B', label: 'Thomas Young'},
+      {id: 'C', label: 'Champollion'},
+      {id: 'D', label: 'Sneferu'},
+    ],
+  },
+  {
+    id: 'valley-kings',
+    question: 'Which royal valley near Luxor was used for New Kingdom pharaohs?',
+    correctOptionId: 'D',
+    options: [
+      {id: 'A', label: 'Valley of Queens'},
+      {id: 'B', label: 'Dahshur'},
+      {id: 'C', label: 'Abydos'},
+      {id: 'D', label: 'Valley of Kings'},
+    ],
+  },
+  {
+    id: 'tutankhamun',
+    question: 'Which young pharaoh’s intact tomb was discovered in 1922?',
+    correctOptionId: 'A',
+    options: [
+      {id: 'A', label: 'Tutankhamun'},
+      {id: 'B', label: 'Ramesses III'},
+      {id: 'C', label: 'Akhenaten'},
+      {id: 'D', label: 'Seti I'},
+    ],
+  },
+];
 
 export const matchRounds: MatchRound[] = [
   {

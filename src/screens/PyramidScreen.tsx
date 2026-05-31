@@ -1,13 +1,13 @@
-import React, {useCallback, useMemo, useState} from 'react';
-import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useState} from 'react';
+import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import AppScaffold from '../components/AppScaffold';
+import {AppButton, BodyText, Title} from '../components/Primitives';
 import ScreenHeader from '../components/ScreenHeader';
-import {BodyText} from '../components/Primitives';
 import {pyramidRiddles} from '../data/games';
 import {getJsonValue} from '../storage/storage';
-import {bottomScreenInset, screenHorizontal, theme} from '../theme/theme';
+import {bottomScreenInset, compactGap, screenHorizontal, theme} from '../theme/theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = {
@@ -16,7 +16,6 @@ type Props = {
 
 function PyramidScreen({navigation}: Props): React.JSX.Element {
   const [solved, setSolved] = useState<number[]>([]);
-  const rows = useMemo(() => [1, 2, 3, 4, 5, 6], []);
 
   useFocusEffect(
     useCallback(() => {
@@ -32,124 +31,70 @@ function PyramidScreen({navigation}: Props): React.JSX.Element {
     }, []),
   );
 
-  let itemIndex = 0;
+  const start = () => {
+    const nextRiddle =
+      pyramidRiddles.find(riddle => !solved.includes(riddle.id)) ??
+      pyramidRiddles[0];
+    navigation.navigate('PyramidChamber', {riddle: nextRiddle});
+  };
 
   return (
     <AppScaffold>
       <ScreenHeader title="Pyramid of Knowledge" />
-      <View style={styles.progressRow}>
-        <View style={styles.progressTrack}>
-          <View
-            style={[
-              styles.progressFill,
-              {width: `${(solved.length / pyramidRiddles.length) * 100}%`},
-            ]}
-          />
-        </View>
-        <Text style={styles.progressText}>
-          {solved.length}/{pyramidRiddles.length}
-        </Text>
-      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}>
-        <View style={styles.pyramid}>
-          {rows.map(count => (
-            <View key={count} style={styles.row}>
-              {Array.from({length: count}).map(() => {
-                const riddle = pyramidRiddles[itemIndex++];
-                const done = solved.includes(riddle.id);
-                return (
-                  <Pressable
-                    key={riddle.id}
-                    onPress={() => navigation.navigate('PyramidChamber', {riddle})}
-                    style={[styles.stone, done && styles.stoneSolved]}>
-                    <Text style={[styles.stoneText, done && styles.stoneTextSolved]}>
-                      {done ? '✓' : riddle.id}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
+        <View style={styles.iconWrap}>
+          <Text style={styles.icon}>🔺</Text>
         </View>
+        <Title style={styles.title}>Pyramid Riddle</Title>
         <BodyText style={styles.copy}>
-          Tap a stone to face its riddle. Answer correctly to illuminate the
-          pyramid.
+          Answer ancient questions and illuminate the hidden chambers.
         </BodyText>
+        <AppButton label="Start" onPress={start} style={styles.startButton} />
       </ScrollView>
     </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: screenHorizontal,
-    paddingTop: 4,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 4,
-    backgroundColor: 'rgba(79, 50, 16, 0.8)',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: theme.colors.goldBright,
-  },
-  progressText: {
-    color: theme.colors.goldBright,
-    fontFamily: theme.fonts.body,
-    fontSize: 12,
-    fontWeight: '800',
-  },
   content: {
     flexGrow: 1,
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 18 : 28,
-    paddingBottom: bottomScreenInset + 16,
+    paddingTop: theme.layout.isTiny ? 12 : theme.layout.isCompact ? 16 : 28,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 10 : 18),
     alignItems: 'center',
     justifyContent: 'center',
-    gap: theme.layout.isTiny ? 18 : 28,
+    gap: theme.layout.isCompact ? 10 : compactGap,
   },
-  pyramid: {
-    alignItems: 'center',
-    gap: theme.layout.isTiny ? 6 : 8,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: theme.layout.isTiny ? 6 : 8,
-  },
-  stone: {
-    width: theme.layout.isTiny ? 36 : theme.layout.isCompact ? 42 : 47,
-    height: theme.layout.isTiny ? 36 : theme.layout.isCompact ? 42 : 47,
-    borderRadius: theme.layout.isTiny ? 7 : 8,
+  iconWrap: {
+    width: theme.layout.isTiny ? 90 : theme.layout.isCompact ? 112 : 142,
+    height: theme.layout.isTiny ? 90 : theme.layout.isCompact ? 112 : 142,
+    borderRadius: theme.layout.isTiny ? 22 : theme.layout.isCompact ? 28 : 36,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: theme.colors.panelDeep,
+    backgroundColor: theme.colors.panel,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: theme.colors.goldBright,
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
   },
-  stoneSolved: {
-    borderColor: theme.colors.goldBright,
-    backgroundColor: theme.colors.gold,
+  icon: {
+    fontSize: theme.layout.isTiny ? 46 : theme.layout.isCompact ? 58 : 78,
   },
-  stoneText: {
-    color: theme.colors.goldSoft,
-    fontFamily: theme.fonts.title,
-    fontSize: theme.layout.isTiny ? 14 : 16,
-  },
-  stoneTextSolved: {
-    color: '#080503',
-    fontWeight: '900',
+  title: {
+    textAlign: 'center',
+    fontSize: theme.layout.isTiny ? 21 : theme.layout.isCompact ? 24 : 30,
+    lineHeight: theme.layout.isTiny ? 27 : theme.layout.isCompact ? 30 : 37,
   },
   copy: {
-    maxWidth: 290,
+    maxWidth: 315,
     textAlign: 'center',
+  },
+  startButton: {
+    width: '100%',
+    marginTop: theme.layout.isTiny ? 4 : 8,
   },
 });
 

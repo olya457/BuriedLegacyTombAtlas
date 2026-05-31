@@ -76,7 +76,7 @@ function ResearchArchiveScreen({navigation}: Props): React.JSX.Element {
               <Eyebrow numberOfLines={2} style={styles.volume}>
                 {article.volume}
               </Eyebrow>
-              <BodyText style={styles.preview} numberOfLines={3}>
+              <BodyText style={styles.preview} numberOfLines={theme.layout.isCompact ? 2 : 3}>
                 {article.preview}
               </BodyText>
             </Pressable>
@@ -89,7 +89,6 @@ function ResearchArchiveScreen({navigation}: Props): React.JSX.Element {
               />
               <AppButton
                 label="Share"
-                icon="↗"
                 variant="ghost"
                 onPress={() => share(article)}
                 style={styles.share}
@@ -113,24 +112,24 @@ function ResearchArchiveScreen({navigation}: Props): React.JSX.Element {
 const styles = StyleSheet.create({
   list: {
     paddingHorizontal: screenHorizontal,
-    paddingTop: theme.layout.isTiny ? 10 : 14,
-    paddingBottom: bottomScreenInset + 16,
-    gap: theme.layout.isTiny ? 10 : 14,
+    paddingTop: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 10 : 14,
+    paddingBottom: bottomScreenInset + (theme.layout.isCompact ? 10 : 16),
+    gap: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 14,
   },
   card: {
     borderRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.panelDeep,
-    padding: theme.layout.isTiny ? 11 : 14,
-    gap: theme.layout.isTiny ? 10 : 14,
+    padding: theme.layout.isTiny ? 9 : theme.layout.isCompact ? 11 : 14,
+    gap: theme.layout.isTiny ? 8 : theme.layout.isCompact ? 10 : 14,
   },
   readArea: {
-    gap: theme.layout.isTiny ? 5 : 7,
+    gap: theme.layout.isTiny ? 4 : theme.layout.isCompact ? 5 : 7,
   },
   cardTitle: {
-    fontSize: theme.layout.isTiny ? 16 : 18,
-    lineHeight: theme.layout.isTiny ? 20 : 23,
+    fontSize: theme.layout.isTiny ? 15 : theme.layout.isCompact ? 16 : 18,
+    lineHeight: theme.layout.isTiny ? 19 : theme.layout.isCompact ? 20 : 23,
   },
   volume: {
     color: theme.colors.goldSoft,
@@ -141,18 +140,22 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     flexDirection: 'row',
-    gap: theme.layout.isTiny ? 6 : 8,
+    gap: theme.layout.isTiny ? 5 : theme.layout.isCompact ? 6 : 8,
   },
   readButton: {
     flex: 1,
-    minHeight: theme.layout.isTiny ? 38 : 40,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 36 : 40,
   },
   share: {
-    minHeight: theme.layout.isTiny ? 38 : 40,
-    paddingHorizontal: theme.layout.isTiny ? 8 : 11,
+    minHeight: theme.layout.isTiny ? 34 : theme.layout.isCompact ? 36 : 40,
+    minWidth: theme.layout.isTiny ? 78 : theme.layout.isCompact ? 86 : 96,
+    paddingHorizontal: theme.layout.isTiny ? 7 : theme.layout.isCompact ? 8 : 11,
+    justifyContent: 'center',
   },
   shareText: {
-    fontSize: 10,
+    flex: 1,
+    fontSize: theme.layout.isTiny ? 9 : 10,
+    textAlign: 'center',
   },
   empty: {
     minHeight: 220,
