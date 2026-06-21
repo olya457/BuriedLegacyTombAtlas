@@ -1,4 +1,4 @@
-package com.ancientegyptexplorer
+package com.legacyofthepharaohs
 
 import android.app.Application
 import com.facebook.react.PackageList
