@@ -6,7 +6,7 @@ const isCompact = height < 740 || width < 380;
 
 export const theme = {
   colors: {
-    bg: '#070403',
+    bg: '#3a221aff',
     panel: '#1f150d',
     panelSoft: '#291b11',
     panelDeep: '#120b07',

@@ -47,7 +47,7 @@ function OnboardingScreen({navigation}: Props): React.JSX.Element {
   const isLast = index === slides.length - 1;
   const isTiny = height < 620 || width < 340;
   const isCompact = height < 700 || width < 370;
-  const topOffset = Math.round(Math.min(410, Math.max(278, height * 0.5)));
+  const topGuard = isTiny ? 70 : isCompact ? 96 : 120;
   const horizontalPadding = isTiny
     ? 18
     : isCompact
@@ -68,11 +68,16 @@ function OnboardingScreen({navigation}: Props): React.JSX.Element {
             styles.content,
             {
               paddingHorizontal: horizontalPadding,
-              paddingTop: topOffset,
+              paddingTop: topGuard,
               paddingBottom: bottomPadding,
             },
           ]}>
-          <View style={[styles.copy, isTiny && styles.copyTiny]}>
+          <View
+            style={[
+              styles.copy,
+              isCompact && styles.copyCompact,
+              isTiny && styles.copyTiny,
+            ]}>
             <Title
               numberOfLines={2}
               adjustsFontSizeToFit
@@ -138,17 +143,26 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
   },
   copy: {
     gap: 12,
+    marginBottom: 34,
+  },
+  copyCompact: {
+    marginBottom: 26,
   },
   copyTiny: {
     gap: 8,
+    marginBottom: 18,
   },
   title: {
+    color: '#fff4d6',
     fontSize: 25,
     lineHeight: 31,
+    textShadowColor: 'rgba(8, 5, 3, 0.95)',
+    textShadowOffset: {width: 0, height: 2},
+    textShadowRadius: 8,
     textTransform: 'capitalize',
   },
   titleCompact: {
@@ -160,9 +174,13 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   text: {
+    color: '#ffedc4',
     fontSize: 15,
     lineHeight: 24,
     maxWidth: 326,
+    textShadowColor: 'rgba(8, 5, 3, 0.95)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 7,
   },
   textCompact: {
     fontSize: 13,
